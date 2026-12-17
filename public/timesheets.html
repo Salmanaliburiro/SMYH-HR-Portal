@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Timesheets — SMYH HR Portal</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-logo">SMYH <span>HR Portal</span></div>
+        <ul class="nav-links">
+          <li><a href="dashboard.html">📊 Dashboard</a></li>
+          <li><a href="attendance.html">🕒 Attendance</a></li>
+          <li><a href="leaves.html">📩 Leave Requests</a></li>
+          <li><a href="timesheets.html" class="active">⏱️ Timesheets</a></li>
+          <li><a href="privacy.html">🛡️ Privacy & Audit</a></li>
+          <li><a href="profile.html">👤 My Profile</a></li>
+        </ul>
+      </div>
+      <button class="btn btn-danger" onclick="logout()">Sign Out</button>
+    </aside>
+
+    <main class="main-content">
+      <div class="topbar">
+        <h2 id="pageTitle">Timesheets</h2>
+        <div class="user-pill" id="topbarUser"></div>
+      </div>
+
+      <div id="privacyBanner" class="privacy-banner"></div>
+
+      <div class="card">
+        <h3>Log Daily Work Hours</h3>
+        <div class="form-row">
+          <div class="form-group"><label>Project / Module</label><input type="text" id="project" placeholder="e.g. Q4 Audit / Portal UI" /></div>
+          <div class="form-group"><label>Hours Worked</label><input type="number" id="hours" placeholder="e.g. 8" /></div>
+        </div>
+        <div class="form-group"><label>Task Description</label><input type="text" id="task" placeholder="What did you accomplish today?" /></div>
+        <button class="btn btn-primary" onclick="addTimesheet()">Save Timesheet Entry</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Work Logs</h3>
+          <button class="btn btn-outline btn-sm" onclick="exportTableToCSV('tsTable', 'SMYH_Timesheets.csv')">📥 Export CSV</button>
+        </div>
+        <table id="tsTable">
+          <thead>
+            <tr><th>Employee</th><th>Dept</th><th>Date</th><th>Project</th><th>Task</th><th>Hours</th></tr>
+          </thead>
+          <tbody id="tsBody"></tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    renderTopbar('Daily Work Timesheets');
+    const user = getCurrentUser();
+
+    async function addTimesheet() {
+      const project = document.getElementById('project').value;
+      const task = document.getElementById('task').value;
+      const hours = document.getElementById('hours').value;
+      if (!project || !task || !hours) return showToast('Fill all fields.', 'error');
+
+      await fetch('/api/timesheets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: user.id, project, task, hours })
+      });
+      showToast('Timesheet saved!', 'success');
+      loadTimesheets();
+    }
+
+    async function loadTimesheets() {
+      const data = await fetchPortalData();
+      document.getElementById('tsBody').innerHTML = data.timesheets.map(t => `
+        <tr>
+          <td><strong>${t.name}</strong></td><td>${t.department}</td><td>${t.date}</td>
+          <td>${t.project}</td><td>${t.task}</td><td><strong>${t.hours} hrs</strong></td>
+        </tr>
+      `).join('');
+    }
+    loadTimesheets();
+  </script>
+</body>
+</html>

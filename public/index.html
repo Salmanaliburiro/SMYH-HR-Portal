@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign In — SMYH HR Portal</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="login-wrapper">
+    <div class="login-card">
+      <span class="brand-badge">SMYH ENTERPRISE PORTAL</span>
+
+      <!-- LOGIN FORM -->
+      <div id="loginBox">
+        <h1>Welcome Back</h1>
+        <p>Sign in with your official SMYH email, password, and department.</p>
+
+        <div class="form-group">
+          <label>Official Email Address</label>
+          <input type="email" id="email" placeholder="Enter your @smyh.pk email" autocomplete="off" />
+        </div>
+
+        <div class="form-group">
+          <label>Password</label>
+          <input type="password" id="password" placeholder="Enter your password" />
+        </div>
+
+        <div class="form-group">
+          <label>Department (Mandatory for Employees)</label>
+          <select id="department">
+            <option value="">-- Select Department (Skip for CEO/CFO/Director/Manager) --</option>
+            <option value="Operations">Operations</option>
+            <option value="Finance">Finance</option>
+            <option value="Technology">Technology</option>
+            <option value="HR & Admin">HR & Admin</option>
+          </select>
+        </div>
+
+        <button class="btn btn-primary" style="width:100%; margin-top:8px;" onclick="handleLogin()">Sign In to Portal</button>
+        <p id="errorMsg" style="color:#dc2626; margin-top:12px; font-size:13px;"></p>
+
+        <div style="margin-top:14px; text-align:center;">
+          <a href="#" onclick="toggleBox('passwordBox')" style="font-size:13px; color:#2563eb; text-decoration:none; font-weight:600;">
+            Create / Change Your Password
+          </a>
+        </div>
+
+        <div style="margin-top:18px; padding-top:14px; border-top:1px solid #e2e8f0; font-size:12px; color:#64748b; line-height:1.6;">
+          <strong>Authority Logins (Default Password: <code>salman123</code>):</strong><br/>
+          • CEO (Muhammad Suleman Buriro): <code>ceo@smyh.pk</code><br/>
+          • CFO (Yasir Ali Maitlo): <code>cfo@smyh.pk</code><br/>
+          • Director (Manahil): <code>director@smyh.pk</code><br/>
+          • Manager (Hamna Khan): <code>manager@smyh.pk</code>
+        </div>
+      </div>
+
+      <!-- CREATE / CHANGE PASSWORD FORM -->
+      <div id="passwordBox" style="display:none;">
+        <h1>Create New Password</h1>
+        <p>Set a custom password for your SMYH account.</p>
+
+        <div class="form-group">
+          <label>Official Email Address</label>
+          <input type="email" id="cpEmail" placeholder="Enter your @smyh.pk email" autocomplete="off" />
+        </div>
+
+        <div class="form-group">
+          <label>Current Password (Default: salman123)</label>
+          <input type="password" id="cpOld" placeholder="Enter current password" />
+        </div>
+
+        <div class="form-group">
+          <label>New Password</label>
+          <input type="password" id="cpNew" placeholder="Enter new password" />
+        </div>
+
+        <button class="btn btn-primary" style="width:100%; margin-top:8px;" onclick="handleSetPassword()">Save New Password</button>
+        <p id="cpMsg" style="margin-top:12px; font-size:13px;"></p>
+
+        <div style="margin-top:14px; text-align:center;">
+          <a href="#" onclick="toggleBox('loginBox')" style="font-size:13px; color:#2563eb; text-decoration:none; font-weight:600;">
+            ← Back to Sign In
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function toggleBox(showId) {
+      document.getElementById('loginBox').style.display = showId === 'loginBox' ? 'block' : 'none';
+      document.getElementById('passwordBox').style.display = showId === 'passwordBox' ? 'block' : 'none';
+    }
+
+    async function handleLogin() {
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const department = document.getElementById('department').value;
+
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, password, department })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById('errorMsg').innerText = data.error;
+        return;
+      }
+      localStorage.setItem('smyh_user', JSON.stringify(data.user));
+      window.location.href = 'dashboard.html';
+    }
+
+    async function handleSetPassword() {
+      const email = document.getElementById('cpEmail').value;
+      const oldPassword = document.getElementById('cpOld').value;
+      const newPassword = document.getElementById('cpNew').value;
+      const msgEl = document.getElementById('cpMsg');
+
+      const res = await fetch('/api/set-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email, oldPassword, newPassword })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        msgEl.style.color = '#dc2626';
+        msgEl.innerText = data.error;
+        return;
+      }
+      msgEl.style.color = '#16a34a';
+      msgEl.innerText = data.message;
+    }
+  </script>
+</body>
+</html>

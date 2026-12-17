@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy & Audit — SMYH HR Portal</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-logo">SMYH <span>HR Portal</span></div>
+        <ul class="nav-links">
+          <li><a href="dashboard.html">📊 Dashboard</a></li>
+          <li><a href="attendance.html">🕒 Attendance</a></li>
+          <li><a href="leaves.html">📩 Leave Requests</a></li>
+          <li><a href="timesheets.html">⏱️ Timesheets</a></li>
+          <li><a href="privacy.html" class="active">🛡️ Privacy & Audit</a></li>
+          <li><a href="profile.html">👤 My Profile</a></li>
+        </ul>
+      </div>
+      <button class="btn btn-danger" onclick="logout()">Sign Out</button>
+    </aside>
+
+    <main class="main-content">
+      <div class="topbar">
+        <h2 id="pageTitle">CLO 4: Privacy, Fairness & Audit</h2>
+        <div class="user-pill" id="topbarUser"></div>
+      </div>
+
+      <div id="privacyBanner" class="privacy-banner"></div>
+
+      <div class="card">
+        <h3>How SMYH Portal Protects Data & Ensures Fairness (CLO 4)</h3>
+        <ul style="padding-left:20px; line-height:1.9; font-size:14px;">
+          <li><strong>SHA-256 Cryptographic Security:</strong> Passwords are never stored in plain text inside <code>database.json</code>; only one-way cryptographic hashes are persisted.</li>
+          <li><strong>Role-Based Access Control (RBAC):</strong> Backend API filters records by <code>userId</code>—employees cannot inspect peers' attendance, leave reasons, or timesheets.</li>
+          <li><strong>Fairness in Automated Attendance:</strong> The Auto-Absent engine checks approved leaves first so employees on valid leave are never unfairly penalized.</li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>System Security & Action Audit Trail</h3>
+        <table>
+          <thead>
+            <tr><th>Timestamp</th><th>Actor</th><th>Action Performed</th><th>Details / Target</th></tr>
+          </thead>
+          <tbody id="auditBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card" id="dirCard" style="display:none;">
+        <h3>SMYH Company Directory (Authority View Only)</h3>
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Department</th></tr>
+          </thead>
+          <tbody id="dirBody"></tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    renderTopbar('CLO 4: Privacy, Fairness & Audit');
+    (async () => {
+      const data = await fetchPortalData();
+      document.getElementById('auditBody').innerHTML = data.auditLogs.map(a => `
+        <tr>
+          <td>${a.timestamp}</td><td><strong>${a.actor}</strong></td>
+          <td>${a.action}</td><td>${a.target}</td>
+        </tr>
+      `).join('');
+
+      if (data.directory && data.directory.length > 0) {
+        document.getElementById('dirCard').style.display = 'block';
+        document.getElementById('dirBody').innerHTML = data.directory.map(u => `
+          <tr>
+            <td>${u.id}</td><td><strong>${u.name}</strong></td><td>${u.email}</td>
+            <td><span class="badge badge-pending">${u.role}</span></td><td>${u.department}</td>
+          </tr>
+        `).join('');
+      }
+    })();
+  </script>
+</body>
+</html>

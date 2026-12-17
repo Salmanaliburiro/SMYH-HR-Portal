@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — SMYH HR Portal</title>
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-logo">SMYH <span>HR Portal</span></div>
+        <ul class="nav-links">
+          <li><a href="dashboard.html" class="active">📊 Dashboard</a></li>
+          <li><a href="attendance.html">🕒 Attendance</a></li>
+          <li><a href="leaves.html">📩 Leave Requests</a></li>
+          <li><a href="timesheets.html">⏱️ Timesheets</a></li>
+          <li><a href="privacy.html">🛡️ Privacy & Audit</a></li>
+          <li><a href="profile.html">👤 My Profile</a></li>
+        </ul>
+      </div>
+      <button class="btn btn-danger" onclick="logout()">Sign Out</button>
+    </aside>
+
+    <main class="main-content">
+      <div class="topbar">
+        <h2 id="pageTitle">Dashboard</h2>
+        <div class="user-pill" id="topbarUser"></div>
+      </div>
+
+      <div id="privacyBanner" class="privacy-banner"></div>
+
+      <div class="stats-grid">
+        <div class="stat-card"><h4>Active Scope (Staff)</h4><div class="value" id="statStaff">0</div></div>
+        <div class="stat-card"><h4>Present / Late Today</h4><div class="value" id="statPresent">0</div></div>
+        <div class="stat-card"><h4>Auto-Absent Today</h4><div class="value" id="statAbsent">0</div></div>
+        <div class="stat-card"><h4>Pending Leaves</h4><div class="value" id="statLeaves">0</div></div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="card">
+          <h3>Today's Attendance Breakdown</h3>
+          <canvas id="attChart" height="220"></canvas>
+        </div>
+        <div class="card">
+          <h3>Department-Wise Attendance Overview</h3>
+          <canvas id="deptChart" height="220"></canvas>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>SMYH Company Policies & Shift Rules</h3>
+        <ul style="padding-left:20px; line-height:1.9; font-size:14px;">
+          <li><strong>Shift Start (08:00 AM):</strong> Check-ins after 08:00 AM are automatically flagged as <strong>Late</strong>.</li>
+          <li><strong>Shift End (05:00 PM):</strong> Checking out before 17:00 triggers a warning alert and marks an <strong>Early Exit</strong>.</li>
+          <li><strong>Auto-Absent Policy:</strong> Employees without check-in or approved leave are automatically marked <strong>Absent (Auto)</strong>.</li>
+          <li><strong>CLO 4 Security:</strong> All passwords are encrypted via <code>SHA-256</code> and records are isolated by user role.</li>
+        </ul>
+      </div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    renderTopbar('Executive & Staff Dashboard');
+    (async () => {
+      const data = await fetchPortalData();
+      const today = new Date().toISOString().split('T')[0];
+      const todayAtt = data.attendance.filter(a => a.date === today);
+
+      const presentCount = todayAtt.filter(a => a.status.startsWith('Present')).length;
+      const lateCount = todayAtt.filter(a => a.status.startsWith('Late')).length;
+      const absentCount = todayAtt.filter(a => a.status.includes('Absent')).length;
+
+      document.getElementById('statStaff').innerText = data.totalEmployees;
+      document.getElementById('statPresent').innerText = presentCount + lateCount;
+      document.getElementById('statAbsent').innerText = absentCount;
+      document.getElementById('statLeaves').innerText = data.leaves.filter(l => l.status === 'Pending').length;
+
+      // Chart 1: Doughnut
+      new Chart(document.getElementById('attChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['On-Time Present', 'Late Check-In', 'Auto-Absent'],
+          datasets: [{
+            data: [presentCount, lateCount, absentCount],
+            backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
+            borderWidth: 0
+          }]
+        },
+        options: { plugins: { legend: { labels: { color: '#cbd5e1' } } } }
+      });
+
+      // Chart 2: Department Bar
+      const depts = ['Operations', 'Finance', 'Technology', 'HR & Admin'];
+      const deptCounts = depts.map(d => todayAtt.filter(a => a.department === d && a.checkIn !== '--:--').length);
+      const deptAbsents = depts.map(d => todayAtt.filter(a => a.department === d && a.status.includes('Absent')).length);
+
+      new Chart(document.getElementById('deptChart'), {
+        type: 'bar',
+        data: {
+          labels: depts,
+          datasets: [
+            { label: 'Checked In', data: deptCounts, backgroundColor: '#6366f1', borderRadius: 6 },
+            { label: 'Absent', data: deptAbsents, backgroundColor: '#334155', borderRadius: 6 }
+          ]
+        },
+        options: {
+          scales: {
+            x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+            y: { ticks: { color: '#94a3b8', stepSize: 1 }, grid: { color: 'rgba(148,163,184,0.1)' } }
+          },
+          plugins: { legend: { labels: { color: '#cbd5e1' } } }
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

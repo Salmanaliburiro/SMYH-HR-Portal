@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Leave Management — SMYH HR Portal</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-logo">SMYH <span>HR Portal</span></div>
+        <ul class="nav-links">
+          <li><a href="dashboard.html">📊 Dashboard</a></li>
+          <li><a href="attendance.html">🕒 Attendance</a></li>
+          <li><a href="leaves.html" class="active">📩 Leave Requests</a></li>
+          <li><a href="timesheets.html">⏱️ Timesheets</a></li>
+          <li><a href="privacy.html">🛡️ Privacy & Audit</a></li>
+          <li><a href="profile.html">👤 My Profile</a></li>
+        </ul>
+      </div>
+      <button class="btn btn-danger" onclick="logout()">Sign Out</button>
+    </aside>
+
+    <main class="main-content">
+      <div class="topbar">
+        <h2 id="pageTitle">Leave Management</h2>
+        <div class="user-pill" id="topbarUser"></div>
+      </div>
+
+      <div id="privacyBanner" class="privacy-banner"></div>
+
+      <div class="stats-grid" id="quotaGrid">
+        <div class="stat-card"><h4>Casual Leave Balance</h4><div class="value" id="qCasual">12</div></div>
+        <div class="stat-card"><h4>Sick Leave Balance</h4><div class="value" id="qSick">10</div></div>
+        <div class="stat-card"><h4>Annual Leave Balance</h4><div class="value" id="qAnnual">15</div></div>
+      </div>
+
+      <div class="card">
+        <h3>Submit New Leave Request (Email Alert to HR)</h3>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Leave Type</label>
+            <select id="leaveType">
+              <option value="Sick Leave">Sick Leave</option>
+              <option value="Casual Leave">Casual Leave</option>
+              <option value="Annual Leave">Annual Leave</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Reason</label>
+            <input type="text" id="reason" placeholder="Brief reason for leave" />
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label>From Date</label><input type="date" id="fromDate" /></div>
+          <div class="form-group"><label>To Date</label><input type="date" id="toDate" /></div>
+        </div>
+        <button class="btn btn-primary" onclick="submitLeave()">Submit Leave & Notify HR</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Leave Records</h3>
+          <div class="filter-bar">
+            <input type="text" id="searchLeave" placeholder="Search employee..." oninput="renderLeaves()" />
+            <select id="statusFilterLeave" onchange="renderLeaves()">
+              <option value="">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="Approved">Approved</option>
+              <option value="Rejected">Rejected</option>
+            </select>
+          </div>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Employee</th><th>Dept</th><th>Type</th><th>Dates</th><th>Reason</th><th>Status</th><th>Remarks / Action</th></tr>
+          </thead>
+          <tbody id="leaveBody"></tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    renderTopbar('Leave Management');
+    const user = getCurrentUser();
+    let allLeaves = [];
+
+    async function submitLeave() {
+      const payload = {
+        userId: user.id,
+        leaveType: document.getElementById('leaveType').value,
+        fromDate: document.getElementById('fromDate').value,
+        toDate: document.getElementById('toDate').value,
+        reason: document.getElementById('reason').value
+      };
+      if (!payload.fromDate || !payload.toDate || !payload.reason) {
+        return showToast('Please fill all leave fields.', 'error');
+      }
+
+      const res = await fetch('/api/leaves', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      showToast(data.message, 'success');
+      loadLeaves();
+    }
+
+    async function decideLeave(id, status) {
+      const remarks = prompt(`Enter optional remarks for ${status}:`, `${status} by ${user.name}`);
+      if (remarks === null) return;
+
+      await fetch(`/api/leaves/${id}/action`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ actorName: user.name, role: user.role, status, remarks })
+      });
+      showToast(`Leave ${status}!`, status === 'Approved' ? 'success' : 'error');
+      loadLeaves();
+    }
+
+    function renderLeaves() {
+      const query = document.getElementById('searchLeave').value.toLowerCase();
+      const statusF = document.getElementById('statusFilterLeave').value;
+      const isAuthority = ['CEO', 'CFO', 'Director', 'Manager'].includes(user.role);
+
+      const filtered = allLeaves.filter(l =>
+        l.name.toLowerCase().includes(query) && (statusF === '' || l.status === statusF)
+      );
+
+      document.getElementById('leaveBody').innerHTML = filtered.map(l => {
+        let badge = 'badge-pending';
+        if (l.status === 'Approved') badge = 'badge-present';
+        if (l.status === 'Rejected') badge = 'badge-absent';
+
+        return `<tr>
+          <td><strong>${l.name}</strong></td><td>${l.department}</td><td>${l.leaveType}</td>
+          <td>${l.fromDate} → ${l.toDate}</td><td>${l.reason}</td>
+          <td><span class="badge ${badge}">${l.status}</span></td>
+          <td>${isAuthority && l.status === 'Pending'
+            ? `<button class="btn btn-success btn-sm" onclick="decideLeave(${l.id}, 'Approved')">Approve</button>
+               <button class="btn btn-danger btn-sm" onclick="decideLeave(${l.id}, 'Rejected')">Reject</button>`
+            : `<span style="color:#94a3b8; font-size:12.5px;">${l.remarks || '—'}</span>`}</td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function loadLeaves() {
+      const data = await fetchPortalData();
+      allLeaves = data.leaves;
+      if (data.userProfile && data.userProfile.leaveBalance) {
+        document.getElementById('qCasual').innerText = data.userProfile.leaveBalance.Casual;
+        document.getElementById('qSick').innerText = data.userProfile.leaveBalance.Sick;
+        document.getElementById('qAnnual').innerText = data.userProfile.leaveBalance.Annual;
+      }
+      renderLeaves();
+    }
+    loadLeaves();
+  </script>
+</body>
+</html>

@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Attendance — SMYH HR Portal</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div>
+        <div class="sidebar-logo">SMYH <span>HR Portal</span></div>
+        <ul class="nav-links">
+          <li><a href="dashboard.html">📊 Dashboard</a></li>
+          <li><a href="attendance.html" class="active">🕒 Attendance</a></li>
+          <li><a href="leaves.html">📩 Leave Requests</a></li>
+          <li><a href="timesheets.html">⏱️ Timesheets</a></li>
+          <li><a href="privacy.html">🛡️ Privacy & Audit</a></li>
+          <li><a href="profile.html">👤 My Profile</a></li>
+        </ul>
+      </div>
+      <button class="btn btn-danger" onclick="logout()">Sign Out</button>
+    </aside>
+
+    <main class="main-content">
+      <div class="topbar">
+        <h2 id="pageTitle">Attendance</h2>
+        <div class="user-pill" id="topbarUser"></div>
+      </div>
+
+      <div class="live-clock-box">
+        <div>
+          <div style="font-size:12px; color:#94a3b8;">LIVE SHIFT MONITOR (08:00 AM – 05:00 PM)</div>
+          <div id="liveTime" style="font-size:24px; font-weight:700; margin-top:4px;">--:--:--</div>
+        </div>
+        <div id="shiftStatusText" style="font-size:14px; font-weight:600; color:#38bdf8;">Calculating shift status...</div>
+      </div>
+
+      <div id="privacyBanner" class="privacy-banner"></div>
+
+      <div class="card" id="clockBox">
+        <h3>Mark Daily Attendance</h3>
+        <p style="font-size:13px; color:#94a3b8; margin-bottom:14px;">Check-in after 08:00 AM marks Late. Check-out before 05:00 PM flags Early Exit.</p>
+        <button class="btn btn-success" onclick="doCheckIn()">✅ Check-In Now</button>
+        <button class="btn btn-danger" style="margin-left:10px;" onclick="doCheckOut()">🚪 Check-Out Now</button>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3>Attendance Logs</h3>
+          <div class="filter-bar">
+            <input type="text" id="searchAtt" placeholder="Search employee..." oninput="renderAttTable()" />
+            <select id="deptFilterAtt" onchange="renderAttTable()">
+              <option value="">All Departments</option>
+              <option value="Operations">Operations</option>
+              <option value="Finance">Finance</option>
+              <option value="Technology">Technology</option>
+              <option value="HR & Admin">HR & Admin</option>
+            </select>
+            <button class="btn btn-outline btn-sm" onclick="exportTableToCSV('attTable', 'SMYH_Attendance.csv')">📥 Export CSV</button>
+          </div>
+        </div>
+        <table id="attTable">
+          <thead>
+            <tr><th>ID</th><th>Employee</th><th>Department</th><th>Date</th><th>Check-In</th><th>Check-Out</th><th>Status</th></tr>
+          </thead>
+          <tbody id="attBody"></tbody>
+        </table>
+      </div>
+    </main>
+  </div>
+
+  <script src="app.js"></script>
+  <script>
+    renderTopbar('Attendance & Shift Tracking');
+    const user = getCurrentUser();
+    if (user.role !== 'Employee') document.getElementById('clockBox').style.display = 'none';
+
+    setInterval(() => {
+      const now = new Date();
+      document.getElementById('liveTime').innerText = now.toLocaleTimeString();
+      const hrs = now.getHours();
+      const statusEl = document.getElementById('shiftStatusText');
+      if (hrs < 8) statusEl.innerText = '🟢 On-Time Window (Before 8:00 AM)';
+      else if (hrs >= 8 && hrs < 17) statusEl.innerText = '🟡 Active Shift (Check-In = Late | Check-Out = Early Exit)';
+      else statusEl.innerText = '🔵 Shift Completed (After 5:00 PM)';
+    }, 1000);
+
+    let allAttendance = [];
+
+    async function doCheckIn() {
+      const res = await fetch('/api/attendance/checkin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: user.id })
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.error, 'error');
+      showToast(data.message, 'success');
+      loadAttendance();
+    }
+
+    async function doCheckOut() {
+      const now = new Date();
+      if (now.getHours() < 17) {
+        const ok = confirm('⚠️ Warning: Shift ends at 5:00 PM. Signing out early will be flagged as Early Exit. Continue?');
+        if (!ok) return;
+      }
+      const res = await fetch('/api/attendance/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId: user.id })
+      });
+      const data = await res.json();
+      if (!res.ok) return showToast(data.error, 'error');
+      showToast(data.message, 'success');
+      loadAttendance();
+    }
+
+    function renderAttTable() {
+      const query = document.getElementById('searchAtt').value.toLowerCase();
+      const dept = document.getElementById('deptFilterAtt').value;
+
+      const filtered = allAttendance.filter(r =>
+        r.name.toLowerCase().includes(query) && (dept === '' || r.department === dept)
+      );
+
+      document.getElementById('attBody').innerHTML = filtered.map(r => {
+        let badge = 'badge-present';
+        if (r.status.includes('Absent')) badge = 'badge-absent';
+        else if (r.status.includes('Late') || r.status.includes('Early')) badge = 'badge-late';
+
+        return `<tr>
+          <td>${r.userId}</td><td><strong>${r.name}</strong></td><td>${r.department}</td>
+          <td>${r.date}</td><td>${r.checkIn}</td><td>${r.checkOut}</td>
+          <td><span class="badge ${badge}">${r.status}</span></td>
+        </tr>`;
+      }).join('');
+    }
+
+    async function loadAttendance() {
+      const data = await fetchPortalData();
+      allAttendance = data.attendance;
+      renderAttTable();
+    }
+    loadAttendance();
+  </script>
+</body>
+</html>
