@@ -3,135 +3,439 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Sign In — SMYH HR Portal</title>
-  <link rel="stylesheet" href="style.css" />
+  <title>SMYH HR Portal</title>
+  <style>
+    * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+    body { margin: 0; background: #f1f5f9; color: #1e293b; }
+    .hidden { display: none !important; }
+
+    /* Login */
+    .login-wrap {
+      min-height: 100vh; display: flex; align-items: center; justify-content: center;
+      background: linear-gradient(135deg, #0f172a, #1e3a8a);
+      padding: 20px;
+    }
+    .login-card {
+      background: #fff; width: 100%; max-width: 400px; padding: 32px;
+      border-radius: 14px; box-shadow: 0 20px 40px rgba(0,0,0,0.25);
+    }
+    .login-card h1 { margin: 0 0 6px; font-size: 26px; color: #0f172a; text-align: center; }
+    .login-card p { margin: 0 0 24px; text-align: center; color: #64748b; font-size: 14px; }
+    label { display: block; font-weight: 600; font-size: 13px; margin: 12px 0 6px; }
+    input, select, textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid #cbd5e1;
+      border-radius: 8px; font-size: 14px;
+    }
+    button {
+      cursor: pointer; border: none; border-radius: 8px;
+      padding: 10px 16px; font-weight: 600; font-size: 14px; transition: 0.2s;
+    }
+    .btn-primary { background: #2563eb; color: #fff; width: 100%; margin-top: 18px; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-success { background: #16a34a; color: #fff; padding: 6px 12px; font-size: 12px; }
+    .btn-danger { background: #dc2626; color: #fff; padding: 6px 12px; font-size: 12px; }
+    .btn-logout { background: #ef4444; color: #fff; padding: 8px 14px; font-size: 13px; }
+    .error-msg { color: #dc2626; font-size: 13px; margin-top: 10px; text-align: center; }
+    .demo-box {
+      margin-top: 20px; padding: 12px; background: #f8fafc;
+      border: 1px solid #e2e8f0; border-radius: 8px; font-size: 12px; color: #475569;
+    }
+
+    /* Dashboard */
+    header {
+      background: #0f172a; color: #fff; padding: 16px 28px;
+      display: flex; justify-content: space-between; align-items: center;
+      flex-wrap: wrap; gap: 10px;
+    }
+    header h2 { margin: 0; font-size: 20px; }
+    .user-info { font-size: 13px; color: #cbd5e1; }
+    .container { max-width: 1150px; margin: 24px auto; padding: 0 20px; }
+    .card {
+      background: #fff; border-radius: 12px; padding: 20px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.06); margin-bottom: 24px;
+    }
+    .card h3 { margin: 0 0 16px; color: #0f172a; font-size: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid #e2e8f0; }
+    th { background: #f8fafc; color: #334155; font-weight: 600; }
+    .table-wrap { overflow-x: auto; }
+    .badge {
+      padding: 4px 10px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      display: inline-block;
+    }
+    .b-pending-m { background: #fef3c7; color: #92400e; }
+    .b-pending-a { background: #dbeafe; color: #1e40af; }
+    .b-approved { background: #dcfce7; color: #166534; }
+    .b-rejected { background: #fee2e2; color: #991b1b; }
+  </style>
 </head>
 <body>
-  <div class="login-wrapper">
+
+  <!-- LOGIN VIEW (No Department Dropdown) -->
+  <div id="loginView" class="login-wrap">
     <div class="login-card">
-      <span class="brand-badge">SMYH ENTERPRISE PORTAL</span>
-
-      <!-- LOGIN FORM -->
-      <div id="loginBox">
-        <h1>Welcome Back</h1>
-        <p>Sign in with your official SMYH email, password, and department.</p>
-
-        <div class="form-group">
-          <label>Official Email Address</label>
-          <input type="email" id="email" placeholder="Enter your @smyh.pk email" autocomplete="off" />
-        </div>
-
-        <div class="form-group">
-          <label>Password</label>
-          <input type="password" id="password" placeholder="Enter your password" />
-        </div>
-
-        <div class="form-group">
-          <label>Department (Mandatory for Employees)</label>
-          <select id="department">
-            <option value="">-- Select Department (Skip for CEO/CFO/Director/Manager) --</option>
-            <option value="Operations">Operations</option>
-            <option value="Finance">Finance</option>
-            <option value="Technology">Technology</option>
-            <option value="HR & Admin">HR & Admin</option>
-          </select>
-        </div>
-
-        <button class="btn btn-primary" style="width:100%; margin-top:8px;" onclick="handleLogin()">Sign In to Portal</button>
-        <p id="errorMsg" style="color:#dc2626; margin-top:12px; font-size:13px;"></p>
-
-        <div style="margin-top:14px; text-align:center;">
-          <a href="#" onclick="toggleBox('passwordBox')" style="font-size:13px; color:#2563eb; text-decoration:none; font-weight:600;">
-            Create / Change Your Password
-          </a>
-        </div>
-
-        <div style="margin-top:18px; padding-top:14px; border-top:1px solid #e2e8f0; font-size:12px; color:#64748b; line-height:1.6;">
-          <strong>Authority Logins (Default Password: <code>salman123</code>):</strong><br/>
-          • CEO (Muhammad Suleman Buriro): <code>ceo@smyh.pk</code><br/>
-          • CFO (Yasir Ali Maitlo): <code>cfo@smyh.pk</code><br/>
-          • Director (Manahil): <code>director@smyh.pk</code><br/>
-          • Manager (Hamna Khan): <code>manager@smyh.pk</code>
-        </div>
-      </div>
-
-      <!-- CREATE / CHANGE PASSWORD FORM -->
-      <div id="passwordBox" style="display:none;">
-        <h1>Create New Password</h1>
-        <p>Set a custom password for your SMYH account.</p>
-
-        <div class="form-group">
-          <label>Official Email Address</label>
-          <input type="email" id="cpEmail" placeholder="Enter your @smyh.pk email" autocomplete="off" />
-        </div>
-
-        <div class="form-group">
-          <label>Current Password (Default: salman123)</label>
-          <input type="password" id="cpOld" placeholder="Enter current password" />
-        </div>
-
-        <div class="form-group">
-          <label>New Password</label>
-          <input type="password" id="cpNew" placeholder="Enter new password" />
-        </div>
-
-        <button class="btn btn-primary" style="width:100%; margin-top:8px;" onclick="handleSetPassword()">Save New Password</button>
-        <p id="cpMsg" style="margin-top:12px; font-size:13px;"></p>
-
-        <div style="margin-top:14px; text-align:center;">
-          <a href="#" onclick="toggleBox('loginBox')" style="font-size:13px; color:#2563eb; text-decoration:none; font-weight:600;">
-            ← Back to Sign In
-          </a>
-        </div>
+      <h1>SMYH HR Portal</h1>
+      <p>Sign in with your Username & Password</p>
+      <form id="loginForm">
+        <label>Username</label>
+        <input type="text" id="loginUsername" placeholder="e.g. ceo, it_manager, ali_it" required />
+        <label>Password</label>
+        <input type="password" id="loginPassword" placeholder="Enter password" required />
+        <button type="submit" class="btn-primary">Login</button>
+        <div id="loginError" class="error-msg"></div>
+      </form>
+      <div class="demo-box">
+        <strong>Default Password:</strong> <code>salman123</code><br/>
+        • Admin/CEO: <code>ceo</code> | CFO: <code>cfo</code><br/>
+        • IT Manager (HOD): <code>it_manager</code> | HR Manager: <code>hr_manager</code><br/>
+        • Employee (IT): <code>ali_it</code> | Employee (HR): <code>sara_hr</code>
       </div>
     </div>
   </div>
 
+  <!-- DASHBOARD VIEW -->
+  <div id="dashboardView" class="hidden">
+    <header>
+      <div>
+        <h2>SMYH HR Portal</h2>
+        <div class="user-info" id="headerUserInfo"></div>
+      </div>
+      <button class="btn-logout" onclick="logout()">Logout</button>
+    </header>
+
+    <div class="container">
+
+      <!-- APPLY LEAVE (Employee & Manager) -->
+      <div id="applyLeaveCard" class="card hidden">
+        <h3>Apply for Leave</h3>
+        <form id="leaveForm">
+          <div class="grid-2">
+            <div>
+              <label>Leave Type</label>
+              <select id="leaveType" required>
+                <option value="Sick Leave">Sick Leave</option>
+                <option value="Casual Leave">Casual Leave</option>
+                <option value="Annual Leave">Annual Leave</option>
+              </select>
+            </div>
+            <div>
+              <label>From Date</label>
+              <input type="date" id="fromDate" required />
+            </div>
+            <div>
+              <label>To Date</label>
+              <input type="date" id="toDate" required />
+            </div>
+          </div>
+          <label>Reason</label>
+          <textarea id="leaveReason" rows="2" placeholder="Write reason for leave..." required></textarea>
+          <button type="submit" class="btn-primary" style="width:auto;">Submit Leave Application</button>
+        </form>
+      </div>
+
+      <!-- LEAVE APPLICATIONS TABLE (Hierarchy: Employee -> Manager -> Admin) -->
+      <div class="card">
+        <h3 id="leaveTableTitle">Leave Applications</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Employee</th>
+                <th>Dept</th>
+                <th>Type</th>
+                <th>Dates</th>
+                <th>Reason</th>
+                <th>Status</th>
+                <th>Action / Remarks</th>
+              </tr>
+            </thead>
+            <tbody id="leavesTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- EMPLOYEE MANAGEMENT (Admin Only: Add & Remove) -->
+      <div id="adminEmpSection" class="hidden">
+        <div class="card">
+          <h3>Add New Employee</h3>
+          <form id="addEmployeeForm">
+            <div class="grid-2">
+              <div>
+                <label>Full Name</label>
+                <input type="text" id="empName" placeholder="e.g. Usman Tariq" required />
+              </div>
+              <div>
+                <label>Username (for Login)</label>
+                <input type="text" id="empUsername" placeholder="e.g. usman_it" required />
+              </div>
+              <div>
+                <label>Password</label>
+                <input type="text" id="empPassword" value="salman123" required />
+              </div>
+              <div>
+                <label>Department</label>
+                <select id="empDept" required>
+                  <option value="IT">IT</option>
+                  <option value="HR">HR</option>
+                  <option value="Finance">Finance</option>
+                  <option value="Operations">Operations</option>
+                  <option value="Executive">Executive</option>
+                </select>
+              </div>
+              <div>
+                <label>Role</label>
+                <select id="empRole" required>
+                  <option value="employee">Employee</option>
+                  <option value="manager">Manager (HOD)</option>
+                  <option value="admin">Admin (CEO/CFO)</option>
+                </select>
+              </div>
+            </div>
+            <button type="submit" class="btn-primary" style="width:auto;">+ Add Employee</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h3>Manage Employees (Add / Remove)</h3>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Username</th>
+                  <th>Department</th>
+                  <th>Role</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="employeesTableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
   <script>
-    function toggleBox(showId) {
-      document.getElementById('loginBox').style.display = showId === 'loginBox' ? 'block' : 'none';
-      document.getElementById('passwordBox').style.display = showId === 'passwordBox' ? 'block' : 'none';
+    let currentUser = JSON.parse(localStorage.getItem('smyh_user') || 'null');
+
+    function init() {
+      if (currentUser) {
+        showDashboard();
+      } else {
+        document.getElementById('loginView').classList.remove('hidden');
+        document.getElementById('dashboardView').classList.add('hidden');
+      }
     }
 
-    async function handleLogin() {
-      const email = document.getElementById('email').value;
-      const password = document.getElementById('password').value;
-      const department = document.getElementById('department').value;
+    // Login (Auto-detect Department & Role)
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const username = document.getElementById('loginUsername').value.trim();
+      const password = document.getElementById('loginPassword').value;
+      const errBox = document.getElementById('loginError');
+      errBox.textContent = '';
 
       const res = await fetch('/api/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password, department })
+        body: JSON.stringify({ username, password })
       });
       const data = await res.json();
       if (!res.ok) {
-        document.getElementById('errorMsg').innerText = data.error;
+        errBox.textContent = data.error || 'Login failed';
         return;
       }
-      localStorage.setItem('smyh_user', JSON.stringify(data.user));
-      window.location.href = 'dashboard.html';
+
+      currentUser = data.user;
+      localStorage.setItem('smyh_user', JSON.stringify(currentUser));
+      showDashboard();
+    });
+
+    function logout() {
+      localStorage.removeItem('smyh_user');
+      currentUser = null;
+      document.getElementById('loginForm').reset();
+      init();
     }
 
-    async function handleSetPassword() {
-      const email = document.getElementById('cpEmail').value;
-      const oldPassword = document.getElementById('cpOld').value;
-      const newPassword = document.getElementById('cpNew').value;
-      const msgEl = document.getElementById('cpMsg');
+    function showDashboard() {
+      document.getElementById('loginView').classList.add('hidden');
+      document.getElementById('dashboardView').classList.remove('hidden');
 
-      const res = await fetch('/api/set-password', {
+      document.getElementById('headerUserInfo').textContent =
+        `${currentUser.name} • Department: ${currentUser.department} • Role: ${currentUser.role.toUpperCase()}`;
+
+      // Show/Hide Sections by Role
+      document.getElementById('applyLeaveCard').classList.toggle('hidden', currentUser.role === 'admin');
+      document.getElementById('adminEmpSection').classList.toggle('hidden', currentUser.role !== 'admin');
+
+      if (currentUser.role === 'employee') {
+        document.getElementById('leaveTableTitle').textContent = 'My Leave Applications';
+      } else if (currentUser.role === 'manager') {
+        document.getElementById('leaveTableTitle').textContent = `${currentUser.department} Department Leave Requests`;
+      } else {
+        document.getElementById('leaveTableTitle').textContent = 'All Leave Applications (Final Approval)';
+        loadEmployees();
+      }
+
+      loadLeaves();
+    }
+
+    // Badge helper
+    function statusBadge(status) {
+      if (status === 'Pending Manager') return `<span class="badge b-pending-m">Pending Manager</span>`;
+      if (status === 'Pending Admin') return `<span class="badge b-pending-a">Pending Admin/CEO</span>`;
+      if (status === 'Approved') return `<span class="badge b-approved">Approved</span>`;
+      return `<span class="badge b-rejected">Rejected</span>`;
+    }
+
+    // Load Leaves
+    async function loadLeaves() {
+      const q = new URLSearchParams({
+        role: currentUser.role,
+        department: currentUser.department,
+        userId: currentUser.id
+      });
+      const res = await fetch(`/api/leaves?${q.toString()}`);
+      const leaves = await res.json();
+      const tbody = document.getElementById('leavesTableBody');
+
+      if (!leaves.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#64748b;">No leave applications found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = leaves.map(l => {
+        let actionHtml = l.remarks ? `<small>${l.remarks}</small>` : '-';
+
+        // Manager approves Pending Manager leaves from their dept (except their own)
+        if (currentUser.role === 'manager' && l.status === 'Pending Manager' && l.employeeId !== currentUser.id) {
+          actionHtml = `
+            <button class="btn-success" onclick="handleLeave('${l.id}','approve')">Approve → Admin</button>
+            <button class="btn-danger" onclick="handleLeave('${l.id}','reject')">Reject</button>
+          `;
+        }
+        // Admin approves Pending Admin leaves (final)
+        if (currentUser.role === 'admin' && (l.status === 'Pending Admin' || l.status === 'Pending Manager')) {
+          actionHtml = `
+            <button class="btn-success" onclick="handleLeave('${l.id}','approve')">Final Approve</button>
+            <button class="btn-danger" onclick="handleLeave('${l.id}','reject')">Reject</button>
+          `;
+        }
+
+        return `
+          <tr>
+            <td><strong>${l.employeeName}</strong></td>
+            <td>${l.department}</td>
+            <td>${l.type}</td>
+            <td>${l.fromDate} to ${l.toDate}</td>
+            <td>${l.reason}</td>
+            <td>${statusBadge(l.status)}</td>
+            <td>${actionHtml}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    // Apply Leave
+    document.getElementById('leaveForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        employeeId: currentUser.id,
+        employeeName: currentUser.name,
+        department: currentUser.department,
+        role: currentUser.role,
+        type: document.getElementById('leaveType').value,
+        fromDate: document.getElementById('fromDate').value,
+        toDate: document.getElementById('toDate').value,
+        reason: document.getElementById('leaveReason').value
+      };
+
+      const res = await fetch('/api/leaves', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, oldPassword, newPassword })
+        body: JSON.stringify(payload)
+      });
+      if (res.ok) {
+        alert('Leave application submitted!');
+        document.getElementById('leaveForm').reset();
+        loadLeaves();
+      }
+    });
+
+    // Approve / Reject Leave
+    async function handleLeave(id, action) {
+      const remarks = prompt(`Optional remarks for ${action}:`) || '';
+      const res = await fetch(`/api/leaves/${id}/action`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, approverRole: currentUser.role, remarks })
+      });
+      if (res.ok) {
+        loadLeaves();
+      }
+    }
+
+    // Load Employees (Admin)
+    async function loadEmployees() {
+      const res = await fetch('/api/employees');
+      const emps = await res.json();
+      const tbody = document.getElementById('employeesTableBody');
+      tbody.innerHTML = emps.map(emp => `
+        <tr>
+          <td><strong>${emp.name}</strong></td>
+          <td><code>${emp.username}</code></td>
+          <td>${emp.department}</td>
+          <td>${emp.role.toUpperCase()}</td>
+          <td>
+            ${emp.id === currentUser.id
+              ? '<small style="color:#64748b;">(You)</small>'
+              : `<button class="btn-danger" onclick="removeEmployee('${emp.id}','${emp.name}')">Remove</button>`}
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    // Add Employee
+    document.getElementById('addEmployeeForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById('empName').value,
+        username: document.getElementById('empUsername').value,
+        password: document.getElementById('empPassword').value,
+        department: document.getElementById('empDept').value,
+        role: document.getElementById('empRole').value
+      };
+
+      const res = await fetch('/api/employees', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
       });
       const data = await res.json();
       if (!res.ok) {
-        msgEl.style.color = '#dc2626';
-        msgEl.innerText = data.error;
+        alert(data.error || 'Failed to add employee');
         return;
       }
-      msgEl.style.color = '#16a34a';
-      msgEl.innerText = data.message;
+      alert('Employee added!');
+      document.getElementById('addEmployeeForm').reset();
+      document.getElementById('empPassword').value = 'salman123';
+      loadEmployees();
+    });
+
+    // Remove Employee
+    async function removeEmployee(id, name) {
+      if (!confirm(`Are you sure you want to remove ${name}?`)) return;
+      const res = await fetch(`/api/employees/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        loadEmployees();
+      }
     }
+
+    init();
   </script>
 </body>
 </html>
